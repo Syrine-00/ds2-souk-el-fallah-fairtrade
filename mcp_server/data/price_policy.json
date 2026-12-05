@@ -1,0 +1,20 @@
+{
+  "_note": "Illustrative demo values for the DS2 project, NOT official Tunisian prices.",
+  "national": {
+    "max_retail_spread_pct": 35.0,
+    "price_spike_alert_pct": 25.0,
+    "max_holding_days": 45,
+    "reference_farm_gate_price_tnd_kg": {"OLIVE_OIL": 14.0, "DATES": 7.0, "CEREALS": 0.9}
+  },
+  "governorates": {
+    "Sfax":    {"main_products": ["OLIVE_OIL"], "tier": "Priority-A"},
+    "Mahdia":  {"main_products": ["OLIVE_OIL"], "tier": "Priority-A"},
+    "Sousse":  {"main_products": ["OLIVE_OIL"], "tier": "Standard"},
+    "Kebili":  {"main_products": ["DATES"],     "tier": "Priority-A"},
+    "Tozeur":  {"main_products": ["DATES"],     "tier": "Priority-A"},
+    "Gabes":   {"main_products": ["DATES"],     "tier": "Standard"},
+    "Beja":    {"main_products": ["CEREALS"],   "tier": "Priority-A"},
+    "Jendouba":{"main_products": ["CEREALS"],   "tier": "Standard"},
+    "Siliana": {"main_products": ["CEREALS"],   "tier": "Standard"}
+  }
+}
