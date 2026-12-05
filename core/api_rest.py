@@ -3,6 +3,7 @@ from rest_framework import generics, permissions, serializers, viewsets
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.views import TokenObtainPairView
 
+from .signals import telemetry_batch_ingested
 from .models import (
     AnomalyAndForecastEvent,
     CooperativeUnit,
@@ -117,6 +118,11 @@ class TelemetryViewSet(viewsets.ModelViewSet):
     permission_classes = [IsCoopMember]
     filterset_fields = ["node", "metric_type"]
     http_method_names = ["get", "post", "head", "options"]  # a sensor reading is never edited
+
+    def perform_create(self, serializer):
+        reading = serializer.save(ingestion_protocol="REST")
+        telemetry_batch_ingested.send_robust(sender=self.__class__, node_codes=[reading.node.node_code],
+                                             since=reading.timestamp)
 
 
 class AnomalyViewSet(viewsets.ModelViewSet):

@@ -1,14 +1,29 @@
 import math
+import os
 import random
 import sys
 from datetime import datetime, timedelta, timezone
+from pathlib import Path
+
+# Make the project root importable, so both ways of launching work:
+#   python simulator/tunisian_simulator.py      and      python -m simulator.tunisian_simulator
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT))
 
 import grpc
+from dotenv import load_dotenv
+
 import tunisovereign_pb2 as pb
 import tunisovereign_pb2_grpc as pb_grpc
+from signing import sign_packet
+
+load_dotenv(ROOT / ".env")
+SECRET = os.getenv("GRPC_HMAC_SECRET")
+if not SECRET:
+    raise SystemExit("GRPC_HMAC_SECRET is missing in .env")
 
 random.seed(42)
-NODE = "SFX-WH-001"
+NODE = sys.argv[sys.argv.index("--node") + 1] if "--node" in sys.argv else "SFX-WH-001"
 N = 50                                  # 50 pas de 10 minutes
 HOARDING = "--hoarding" in sys.argv     # active l'anomalie de spéculation
 
@@ -29,10 +44,14 @@ def packets():
             ("TEMP", 18 + 4 * diurnal),
             ("PRICE", price + random.gauss(0, 0.1)),
         ]:
-            yield pb.TelemetryPacket(node_code=NODE, metric_type=metric,
-                                     value=value, iso_timestamp=t.isoformat())
+            ts = t.isoformat()
+            yield pb.TelemetryPacket(
+                node_code=NODE, metric_type=metric, value=value, iso_timestamp=ts,
+                signature_hmac=sign_packet(SECRET, NODE, metric, value, ts),
+            )
 
 
-with grpc.insecure_channel("localhost:50051") as ch:
-    ack = pb_grpc.TelemetryIngestServiceStub(ch).StreamTelemetry(packets())
-    print("Accepted:", ack.accepted_count)
+if __name__ == "__main__":
+    with grpc.insecure_channel("localhost:50051") as ch:
+        ack = pb_grpc.TelemetryIngestServiceStub(ch).StreamTelemetry(packets())
+        print("Accepted:", ack.accepted_count, "| anomaly triggered:", ack.anomaly_triggered)

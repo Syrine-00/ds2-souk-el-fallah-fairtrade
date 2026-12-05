@@ -1,0 +1,94 @@
+{
+  "dataset": {
+    "seed": 42,
+    "days": 90,
+    "warehouses": 3,
+    "rows": 6480,
+    "test_rows": 2160,
+    "test_anomaly_rate": 0.27
+  },
+  "tuning": {
+    "chosen_contamination": 0.08,
+    "validation_f1_by_contamination": {
+      "0.005": 0.927,
+      "0.01": 0.937,
+      "0.02": 0.95,
+      "0.03": 0.954,
+      "0.05": 0.965,
+      "0.08": 0.973,
+      "0.12": 0.978
+    }
+  },
+  "point_metrics": {
+    "Rolling Z-Score only": {
+      "precision": 0.974,
+      "recall": 0.381,
+      "f1": 0.547,
+      "tp": 222,
+      "fp": 6,
+      "fn": 361,
+      "tn": 1571
+    },
+    "IsolationForest only": {
+      "precision": 0.685,
+      "recall": 0.985,
+      "f1": 0.808,
+      "tp": 574,
+      "fp": 264,
+      "fn": 9,
+      "tn": 1313
+    },
+    "Combined decision (alerts)": {
+      "precision": 0.984,
+      "recall": 0.954,
+      "f1": 0.969,
+      "tp": 556,
+      "fp": 9,
+      "fn": 27,
+      "tn": 1568
+    },
+    "IsolationForest trained on raw history": {
+      "precision": 0.965,
+      "recall": 0.235,
+      "f1": 0.378,
+      "tp": 137,
+      "fp": 5,
+      "fn": 446,
+      "tn": 1572
+    }
+  },
+  "event_metrics": {
+    "Rolling Z-Score only": {
+      "episodes_caught": "5/6",
+      "mean_delay_hours": 5.6,
+      "false_alarm_rate_on_hard_negatives": 0.009
+    },
+    "IsolationForest only": {
+      "episodes_caught": "6/6",
+      "mean_delay_hours": 1.3,
+      "false_alarm_rate_on_hard_negatives": 0.654
+    },
+    "Combined decision (alerts)": {
+      "episodes_caught": "6/6",
+      "mean_delay_hours": 4.7,
+      "false_alarm_rate_on_hard_negatives": 0.0
+    },
+    "IsolationForest trained on raw history": {
+      "episodes_caught": "6/6",
+      "mean_delay_hours": 13.3,
+      "false_alarm_rate_on_hard_negatives": 0.018
+    }
+  },
+  "recall_by_type_combined": {
+    "HOARDING": 0.967,
+    "QUALITY_DRIFT": 0.933
+  },
+  "forecast": {
+    "mae_damped_trend": 0.0601,
+    "mae_naive_no_change": 0.0471,
+    "median_ae_damped_trend": 0.0161,
+    "median_ae_naive": 0.0167,
+    "mae_during_hoarding_trend": 0.0691,
+    "mae_during_hoarding_naive": 0.0712
+  }
+}

@@ -25,8 +25,9 @@ INSTALLED_APPS = [
     # Third-party
     "rest_framework",
     "strawberry_django",
-    # Our app
+    # Our apps
     "core",
+    "ml.apps.MlConfig",
 ]
 
 MIDDLEWARE = [
@@ -96,4 +97,14 @@ REST_FRAMEWORK = {
     "DEFAULT_FILTER_BACKENDS": ["django_filters.rest_framework.DjangoFilterBackend"],
     "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
     "PAGE_SIZE": 50,
+}
+
+# --- ML (week 2): trained anomaly detector, created by "python manage.py train_detector"
+ML_MODEL_PATH = BASE_DIR / "ml" / "artifacts" / "hoarding_detector.joblib"
+
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,  # keep Django's own loggers
+    "handlers": {"console": {"class": "logging.StreamHandler"}},
+    "loggers": {"ml": {"handlers": ["console"], "level": "INFO"}},
 }

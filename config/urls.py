@@ -3,11 +3,10 @@ from django.urls import include, path
 from django.views.decorators.csrf import csrf_exempt
 from rest_framework.routers import DefaultRouter
 from rest_framework_simplejwt.views import TokenRefreshView
-from core.schema_graphql import DataLoaderGraphQLView, schema
+
 from core.api_rest import (AnomalyViewSet, CooperativeViewSet, LoginView,
                            RegisterView, TelemetryViewSet, ZKReceiptViewSet)
-                           
-from core.schema_graphql import schema
+from core.schema_graphql import DataLoaderGraphQLView, schema
 
 # The router builds the URLs of each ViewSet automatically
 router = DefaultRouter()
@@ -22,4 +21,5 @@ urlpatterns = [
     path("api/auth/login/", LoginView.as_view()),
     path("api/auth/refresh/", TokenRefreshView.as_view()),
     path("api/v1/", include(router.urls)),
-    path("graphql/", csrf_exempt(DataLoaderGraphQLView.as_view(schema=schema))),]
+    path("graphql/", csrf_exempt(DataLoaderGraphQLView.as_view(schema=schema))),
+]

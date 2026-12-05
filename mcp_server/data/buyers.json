@@ -1,0 +1,14 @@
+{
+  "_note": "Fictional demo registry of direct cooperative buyers (names invented for the DS2 project).",
+  "buyers": [
+    {"id": "BUY-OIL-01", "name": "Coopérative d'export Sfax (démo)",       "product": "OLIVE_OIL", "governorate": "Sfax",     "capacity_kg": 40000,  "offered_price_tnd_kg": 15.2, "certifications": ["ORGANIC", "EXTRA_VIRGIN"]},
+    {"id": "BUY-OIL-02", "name": "Union des huileries du Sahel (démo)",    "product": "OLIVE_OIL", "governorate": "Mahdia",   "capacity_kg": 25000,  "offered_price_tnd_kg": 14.8, "certifications": ["EXTRA_VIRGIN"]},
+    {"id": "BUY-OIL-03", "name": "Coopérative oléicole de Sousse (démo)",  "product": "OLIVE_OIL", "governorate": "Sousse",   "capacity_kg": 15000,  "offered_price_tnd_kg": 15.0, "certifications": []},
+    {"id": "BUY-DAT-01", "name": "Groupement dattes Nefzaoua (démo)",      "product": "DATES",     "governorate": "Kebili",   "capacity_kg": 30000,  "offered_price_tnd_kg": 7.4,  "certifications": ["ORGANIC"]},
+    {"id": "BUY-DAT-02", "name": "Coopérative Jérid export (démo)",        "product": "DATES",     "governorate": "Tozeur",   "capacity_kg": 20000,  "offered_price_tnd_kg": 7.6,  "certifications": []},
+    {"id": "BUY-DAT-03", "name": "Société mutuelle Gabès (démo)",          "product": "DATES",     "governorate": "Gabes",    "capacity_kg": 10000,  "offered_price_tnd_kg": 7.1,  "certifications": []},
+    {"id": "BUY-CER-01", "name": "Coopérative céréalière de Béja (démo)",  "product": "CEREALS",   "governorate": "Beja",     "capacity_kg": 200000, "offered_price_tnd_kg": 0.95, "certifications": []},
+    {"id": "BUY-CER-02", "name": "Collecteurs du Nord-Ouest (démo)",       "product": "CEREALS",   "governorate": "Jendouba", "capacity_kg": 150000, "offered_price_tnd_kg": 0.93, "certifications": []},
+    {"id": "BUY-CER-03", "name": "Coopérative de Siliana (démo)",          "product": "CEREALS",   "governorate": "Siliana",  "capacity_kg": 80000,  "offered_price_tnd_kg": 0.97, "certifications": []}
+  ]
+}
