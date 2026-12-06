@@ -29,7 +29,8 @@ HOARDING = "--hoarding" in sys.argv     # active l'anomalie de spéculation
 
 
 def packets():
-    start = datetime.now(timezone.utc) - timedelta(minutes=10 * N)
+    # the last step is "now": a second run always brings new readings (the server rejects older ones)
+    start = datetime.now(timezone.utc) - timedelta(minutes=10 * (N - 1))
     weight, price = 12000.0, 18.0
     for i in range(N):
         t = start + timedelta(minutes=10 * i)
@@ -54,4 +55,8 @@ def packets():
 if __name__ == "__main__":
     with grpc.insecure_channel("localhost:50051") as ch:
         ack = pb_grpc.TelemetryIngestServiceStub(ch).StreamTelemetry(packets())
-        print("Accepted:", ack.accepted_count, "| anomaly triggered:", ack.anomaly_triggered)
+        print("Accepted:", ack.accepted_count, "of", N * 5, "| anomaly triggered:", ack.anomaly_triggered)
+        if ack.accepted_count < N * 5:
+            print("  (packets not newer than the warehouse's last stored reading are rejected as replays)")
+        if ack.agent_thread_id:
+            print("Agent started, thread_id:", ack.agent_thread_id)

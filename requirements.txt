@@ -27,3 +27,9 @@ pandas==3.0.5
 joblib==1.6.0
 matplotlib==3.11.2
 mcp==2.3.0
+# --- week 3 ---
+langgraph>=1.0
+langgraph-checkpoint-postgres>=2.0
+groq>=0.30
+web3>=7.0,<8
+py-solc-x>=2.0

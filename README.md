@@ -64,11 +64,101 @@ python -m skills.pipeline              # hoarding case, 7 steps
 python -m skills.pipeline --oversell   # self-correction loop
 ```
 
+## Week 3 (part B) — Smart contract on Foundry Anvil (`contracts/`, `blockchain/`)
+
+`contracts/TuniSovereignLedger.sol` anchors a settlement: the week-2 ZK commitment (bytes32), the
+governorate, the agent thread id, kg sold to co-op buyers, kg registered in the lot and the producer
+payout (millimes). Two `require` rules: **sold ≤ lot** ("Quota breach rejected by smart contract") and
+**one settlement per commitment** ("Commitment already anchored"). `blockchain/ledger.py` compiles it
+(py-solc-x, solc 0.8.20), deploys it, sends transactions with Web3.py and reads them back to verify.
+
+```bash
+docker compose up -d anvil             # local Ethereum chain on :8545 (memory only)
+python manage.py deploy_contract       # -> blockchain/deployment.json (redeployed automatically if Anvil restarts)
+python manage.py demo_ledger           # valid -> ANCHORED, quota breach -> REVERTED, duplicate -> REVERTED
+```
+
+## Week 3 (part A) — LangGraph agent loop (`agent/`)
+
+A cyclic `StateGraph` (`agent/graph.py`), state checkpointed in PostgreSQL (`PostgresSaver`):
+
+```
+intake ──(info missing)──────────────────────────────────────────────┐
+  │ Darja skill + LLM (Ollama or Groq) reads the message                       │
+mcp_context            MCP resource souktrace://governorate/<g>/price-policy
+ml_verification        TelemetryAnomalySkill (IsolationForest + Z-score + rule)
+  │ policy gate: not SPECULATIVE_HOARDING ──────────────────────────► explain ─► record ─► END
+fair_price_and_buyers  MCP tools compute_fair_margin_price + match_direct_coop_buyers   ▲
+zk_prover ◄─┐          ZKContractSettlementSkill; quota breach -> cap the sale, retry  │
+  │ └───────┘ (max 3)                                                                   │
+human_approval         interrupt(): waits for a REGIONAL_AUDITOR / NATIONAL_ADMIN ── reject ┤
+smart_contract         anchorZKSettlement via Web3.py, read back + verify ──────────────────┘
+```
+
+`record` saves every run in `AgentLoopExecution` (thread id, trigger, transcript, intent, MCP calls,
+skills, recommendation, confidence) and, when a transaction was mined, `OnChainZKReceipt`
+(commitment, public inputs, tx hash, block, network, verified).
+
+LLM (`agent/llm.py`): **Ollama** (local, `LLM_PROVIDER=ollama`, model `llama3.2:3b`) or **Groq**
+(cloud, `LLM_PROVIDER=groq` + `GROQ_API_KEY`). It is called in every run: `intake` extracts product,
+quantity, governorate and acidity from the Darja message (when a warehouse is known, its stored product and
+governorate win over the LLM), `explain` writes the decision for the farmer
+in French + Darja. Prices, verdicts and transactions never depend on it; if it fails, the error is
+shown in the trace and the explanation (never replaced by a fake answer).
+
+```bash
+ollama pull llama3.2:3b
+python manage.py check_llm             # one real call to the configured LLM
+```
+
+Triggers:
+
+| Trigger | How |
+|---|---|
+| REST (Darja text) | `POST /api/v1/darja-intent/` (alias `/api/v1/agent/darja-intent/`) `{"message": "...", "node_code": "SFX-WH-001"}` |
+| gRPC alert | an anomaly in `StreamTelemetry` starts the agent in the background; `IngestAck.agent_thread_id` returns its id |
+| Terminal | `python manage.py run_agent --node SFX-WH-001 [--message "..."] [--oversell]` |
+| Approval | `POST /api/v1/agent/runs/<thread_id>/decision/` `{"approved": true}` (auditor / admin only) or `run_agent --resume <id> --approve` |
+| Status | `GET /api/v1/agent/runs/<thread_id>/` or `run_agent --show <id>` |
+
+End-to-end demo (PostgreSQL + Anvil running, seed + train done):
+
+```bash
+python grpc_server.py                                   # terminal 1
+python simulator/tunisian_simulator.py --hoarding       # terminal 2 -> "Agent started, thread_id: souk-..."
+python manage.py run_agent --show souk-...              # WAITING_APPROVAL + approval request
+python manage.py run_agent --resume souk-... --approve --by auditor_sfax   # ANCHORED in block N
+python manage.py run_agent --node SFX-WH-001 --oversell # self-correction: zk_prover attempt 1 rejected, attempt 2 ok
+```
+
+`run_agent --show` says `RUNNING` while Ollama is still working (1-3 minutes on a laptop CPU): run it again.
+The `thread_id` is printed by the simulator; the run lives in PostgreSQL, so the approval can come from
+another terminal, after a restart of the gRPC server.
+
+Running the simulator **again on the same warehouse**:
+
+- **Replay protection** (`grpc_server.py`): a warehouse scale only moves forward in time, so packets not newer
+  than the warehouse's last stored reading are rejected (`replayed` in the server log, `Accepted: 10 of 250`
+  in the simulator). Without it, two runs over the same 8 hours would mix two stock curves and hide the hoarding.
+- **One alert per episode** (`ml/service.py`): the same alert on the same warehouse within 6 hours is the same
+  episode (no new event, no second agent run) **while the episode is open** (agent running or waiting for the
+  auditor). Once the agent has anchored the settlement (`is_dispatch_active=True`), hoarding seen again is a
+  new episode: new event, new agent run.
+
+Other warehouses: `--node BJA-WH-001` (cereals, Beja), `--node KBL-WH-001` (dates, Kebili). Without
+`--hoarding` the stream is normal and creates no alert.
+
+Privacy, honestly: the "ZK" step is a **salted SHA-256 commitment** (commit-and-reveal), not a zero-knowledge
+proof (no zk-SNARK circuit). Only the hash and non-sensitive public inputs go on-chain; the salt, owner and
+exact acidity stay off-chain for the auditor, who can re-open the commitment.
+
+Tests: `python manage.py test agent blockchain` (chain tests are skipped when Anvil is not running).
+
 ## Run
 
 ```bash
 cp .env.exemple .env                 # then fill in the values
-docker compose up -d                 # PostgreSQL 16 + Redis 7
+docker compose up -d                 # PostgreSQL 16 + Redis 7 + Anvil (week 3)
 python -m venv .venv
 source .venv/bin/activate            # Windows: .venv\Scripts\activate
 pip install -r requirements.txt
@@ -76,7 +166,8 @@ pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed                # demo users (1 per role), 3 coops, nodes SFX-WH-001 / KBL-WH-001 / BJA-WH-001
 python manage.py train_detector      # ML model (week 2)
-python manage.py test core ml mcp_server skills   # unit tests
+python manage.py deploy_contract     # smart contract on Anvil (week 3)
+python manage.py test core ml mcp_server skills agent blockchain   # unit tests
 python manage.py runserver           # REST + GraphQL on :8000
 ```
 

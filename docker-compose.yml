@@ -3,7 +3,7 @@ services:
     image: postgres:16
     env_file: .env
     ports:
-      - "5433:5432"
+      - "${POSTGRES_PORT:-5433}:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 
@@ -11,6 +11,12 @@ services:
     image: redis:7
     ports:
       - "6379:6379"
+
+  anvil:  # week 3: local Ethereum blockchain (Foundry). State is in memory: restart = empty chain
+    image: ghcr.io/foundry-rs/foundry:latest
+    entrypoint: ["anvil", "--host", "0.0.0.0"]
+    ports:
+      - "8545:8545"
 
 volumes:
   pgdata:

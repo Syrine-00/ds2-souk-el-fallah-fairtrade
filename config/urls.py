@@ -6,6 +6,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 
 from core.api_rest import (AnomalyViewSet, CooperativeViewSet, LoginView,
                            RegisterView, TelemetryViewSet, ZKReceiptViewSet)
+from agent.api import DarjaIntentView
 from core.schema_graphql import DataLoaderGraphQLView, schema
 
 # The router builds the URLs of each ViewSet automatically
@@ -20,6 +21,8 @@ urlpatterns = [
     path("api/auth/register/", RegisterView.as_view()),
     path("api/auth/login/", LoginView.as_view()),
     path("api/auth/refresh/", TokenRefreshView.as_view()),
+    path("api/v1/darja-intent/", DarjaIntentView.as_view()),  # week 3: the spec's trigger URL
+    path("api/v1/agent/", include("agent.urls")),  # week 3: LangGraph agent (same view + runs + decision)
     path("api/v1/", include(router.urls)),
     path("graphql/", csrf_exempt(DataLoaderGraphQLView.as_view(schema=schema))),
 ]

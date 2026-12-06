@@ -28,6 +28,8 @@ INSTALLED_APPS = [
     # Our apps
     "core",
     "ml.apps.MlConfig",
+    "agent.apps.AgentConfig",            # week 3: LangGraph agent loop
+    "blockchain.apps.BlockchainConfig",  # week 3: smart contract + Web3.py
 ]
 
 MIDDLEWARE = [
@@ -108,3 +110,8 @@ LOGGING = {
     "handlers": {"console": {"class": "logging.StreamHandler"}},
     "loggers": {"ml": {"handlers": ["console"], "level": "INFO"}},
 }
+
+
+# --- Week 3: LLM and blockchain (values come from .env) ---
+LLM_PROVIDER = os.getenv("LLM_PROVIDER", "ollama")  # "ollama" (local) or "groq" (cloud)
+WEB3_PROVIDER_URL = os.getenv("WEB3_PROVIDER_URL", "http://127.0.0.1:8545")

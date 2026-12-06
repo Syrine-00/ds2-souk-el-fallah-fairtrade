@@ -23,6 +23,7 @@ log = logging.getLogger(__name__)
 
 HISTORY = timedelta(days=15)      # 14-day baseline + 1 day margin
 DEDUP_WINDOW = timedelta(hours=6)  # same node + same type within 6h = same episode, not a new event
+HOARDING_TYPES = ("SPECULATIVE_HOARDING", "SPECULATION_SUSPECTED")  # episodes the agent can settle
 
 _detector = None
 _lock = threading.Lock()  # the gRPC server calls us from several threads
@@ -85,11 +86,16 @@ def run_detection(node, since=None):
         alerts = alerts[alerts["anomaly_type"] != "SPECULATION_SUSPECTED"]
 
     forecast = forecast_price_change(feats.set_index("timestamp")["PRICE"])
+    # Week 3: when the agent settles a hoarding episode on-chain it sets is_dispatch_active (stock released).
+    # Hoarding seen AFTER that is a new episode, even within 6h. While an episode is still open (agent
+    # running, or waiting for the auditor) repeats stay suppressed: no duplicate events, no duplicate runs.
+    node.refresh_from_db(fields=["is_dispatch_active"])
+    episode_closed = node.is_dispatch_active
     events = []
     for anomaly_type, rows in alerts.groupby("anomaly_type"):
-        if AnomalyAndForecastEvent.objects.filter(
-                node=node, anomaly_type=anomaly_type,
-                detected_at__gte=timezone.now() - DEDUP_WINDOW).exists():
+        recent = AnomalyAndForecastEvent.objects.filter(
+            node=node, anomaly_type=anomaly_type, detected_at__gte=timezone.now() - DEDUP_WINDOW).exists()
+        if recent and not (episode_closed and anomaly_type in HOARDING_TYPES):
             continue
         worst = (rows.assign(rank=rows["severity"].map(SEVERITY_RANK))
                  .sort_values(["rank", "if_score"], ascending=False).iloc[0])
@@ -100,4 +106,7 @@ def run_detection(node, since=None):
         log.warning("%s %s on %s (score %.3f, 24h forecast %+.1f%%)",
                     event.severity, anomaly_type, node.node_code, score, forecast * 100)
         events.append(event)
+    if episode_closed and any(e.anomaly_type in HOARDING_TYPES for e in events):
+        node.is_dispatch_active = False  # stock retained again: a new episode is open
+        node.save(update_fields=["is_dispatch_active"])
     return events
